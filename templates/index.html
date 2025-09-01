@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PostMaker - AI LinkedIn Post Generator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .main-card {
+            max-width: 600px;
+            margin: 40px auto;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+        }
+        .ai-result-card pre {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            font-size: 1.05em;
+        }
+        .loading-spinner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: #764ba2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <div class="main-card card p-4">
+            <div class="text-center mb-4">
+                <h1 class="fw-bold mb-2" style="color:#764ba2;">
+                    <i class="fab fa-linkedin linkedin-blue"></i> PostMaker
+                </h1>
+                <p class="lead text-muted">Turn any webpage into a LinkedIn-ready post using AI</p>
+            </div>
+            <form id="aiForm" class="mb-4">
+                <div class="mb-3">
+                    <label for="url" class="form-label">Webpage URL</label>
+                    <input type="url" class="form-control" id="url" placeholder="https://example.com/article" required>
+                </div>
+                <div class="mb-3">
+                    <label for="style" class="form-label">Content Style</label>
+                    <select class="form-select" id="style">
+                        <option value="professional">Professional</option>
+                        <option value="casual">Casual</option>
+                        <option value="technical">Technical</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-magic me-2"></i>Create LinkedIn Post
+                </button>
+            </form>
+            <div id="aiResult" class="mt-4"></div>
+        </div>
+        <div class="text-center text-white mt-5">
+            <small>
+                &copy; 2025 PostMaker &mdash; Powered by OpenAI & Go
+            </small>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    document.getElementById('aiForm').onsubmit = async function(e) {
+        e.preventDefault();
+        const url = document.getElementById('url').value;
+        const style = document.getElementById('style').value;
+        const resultDiv = document.getElementById('aiResult');
+        resultDiv.innerHTML = `
+            <div class="loading-spinner">
+                <div class="spinner-border text-primary" role="status"></div>
+                <span>Generating post with AI...</span>
+            </div>
+        `;
+        try {
+            const res = await fetch('/api/v1/openai-linkedin', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ url, style })
+            });
+            const data = await res.json();
+            if (data.success) {
+                resultDiv.innerHTML = `
+                    <div class="ai-result-card card">
+                        <div class="card-header bg-success text-white">
+                            <i class="fab fa-linkedin me-2"></i>AI-Generated LinkedIn Post
+                        </div>
+                        <div class="card-body">
+                            <pre id="postContent" style="white-space: pre-wrap; font-family: inherit;">${data.post}</pre>
+                            <button class="btn btn-outline-primary mt-2" onclick="copyPost()">
+                                <i class="fas fa-copy me-2"></i>Copy to Clipboard
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultDiv.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+            }
+        } catch (err) {
+            resultDiv.innerHTML = `<div class="alert alert-danger">Error: ${err.message}</div>`;
+        }
+    };
+
+    function copyPost() {
+        const post = document.getElementById('postContent').innerText;
+        navigator.clipboard.writeText(post).then(function() {
+            alert('Content copied to clipboard!');
+        });
+    }
+    </script>
+</body>
+</html>
